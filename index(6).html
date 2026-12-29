@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#071a35">
+<title>KITE KINGDOM</title>
+<style>
+:root{--gold:#ffd36a;--glass:rgba(7,20,43,.72);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071a35;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.brand{font-weight:1000;letter-spacing:2px;color:var(--gold);font-size:clamp(16px,4vw,24px);text-shadow:0 2px 12px #001}
+.pill,.panel{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:14px;padding:9px 12px;box-shadow:0 8px 30px #0015}
+.stats{display:flex;gap:6px;font-size:12px}.stats b{color:var(--gold)}
+#wind{position:absolute;top:68px;left:12px;font-size:12px}
+#message{position:absolute;top:112px;left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:20px;background:#071a35aa;font-size:12px;white-space:nowrap}
+#bottom{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:end;gap:10px}
+.controls{display:flex;gap:8px;align-items:end;pointer-events:auto}
+.ctrl{width:58px;height:58px;border-radius:18px;border:1px solid #ffffff55;background:#071a35b8;color:white;font-size:22px;font-weight:800;box-shadow:0 5px 18px #0018;touch-action:none}
+.ctrl:active,.action:active{transform:scale(.96);background:#24466c}
+#joystick{width:118px;height:118px;border-radius:50%;border:1px solid #ffffff55;background:#071a3588;position:relative;pointer-events:auto;touch-action:none}
+#stick{width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#ffe8a5,#c58b22);border:2px solid #fff9;position:absolute;left:35px;top:35px;box-shadow:0 3px 12px #0008}
+.actions{display:flex;flex-direction:column;gap:8px;align-items:end;pointer-events:auto}
+.action{border:1px solid #ffffff55;border-radius:14px;padding:11px 13px;background:#071a35c9;color:white;font-weight:800;min-width:104px}
+.action.gold{background:linear-gradient(135deg,#ffdf86,#a96a12);color:#201300;border:0}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#06172bd9,#06172bf2);padding:18px;z-index:5}
+.card{width:min(460px,100%);max-height:90%;overflow:auto;background:linear-gradient(155deg,#15365a,#08182e);border:1px solid #ffffff30;border-radius:24px;padding:22px;box-shadow:0 20px 80px #0009}
+.logo{text-align:center;font-size:clamp(28px,8vw,42px);font-weight:1000;letter-spacing:2px;color:var(--gold);text-shadow:0 4px 18px #000}
+.sub{text-align:center;color:#c5d8ef;font-size:13px;margin:3px 0 18px}
+h3{margin:16px 0 8px;color:var(--gold);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.choice, .primary, input{width:100%;border-radius:12px;border:1px solid #ffffff35;padding:12px;background:#071a35;color:#fff;font-weight:700}
+.choice.selected{border-color:var(--gold);background:#6a4a1c88}
+.primary{background:linear-gradient(135deg,#ffe18b,#b87819);color:#201300;border:0;font-size:16px;margin-top:14px}
+.small{font-size:11px;color:#9fb5d0;line-height:1.45}
+#settings{display:none;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:155px;transform:translateX(-50%);background:#071a35e8;border:1px solid #ffffff33;border-radius:12px;padding:9px 13px;font-size:12px;display:none;z-index:8}
+@media(max-width:380px){.ctrl{width:50px;height:50px}.stats{font-size:10px}#joystick{width:104px;height:104px}#stick{left:28px;top:28px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+  <div class="top">
+    <div><div class="brand">👑 KITE KINGDOM</div><div class="small">THE SKY IS YOUR KINGDOM</div></div>
+    <div class="stats">
+      <div class="pill">🪙 <b id="coins">250</b></div>
+      <div class="pill">🏆 <b id="score">0</b></div>
+    </div>
+  </div>
+  <div id="wind" class="pill">🌬 WIND <b id="windValue">12</b> km/h</div>
+  <div id="message">Drag the controls to fly your kite</div>
+  <div id="bottom">
+    <div class="controls">
+      <div id="joystick"><div id="stick"></div></div>
+    </div>
+    <div class="actions">
+      <button class="action" id="reel">↕ REEL IN</button>
+      <button class="action gold" id="boost">✦ WIND BOOST</button>
+      <button class="action" id="menuBtn">☰ MENU</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<div id="menu">
+ <div class="card">
+  <div class="logo">👑 KITE KINGDOM</div>
+  <div class="sub">3D KITE FLYING • OFFLINE + ONLINE READY</div>
+  <h3>CHOOSE YOUR SKY</h3>
+  <div class="grid">
+   <button class="choice selected" data-mode="offline">☁️ Offline Flight</button>
+   <button class="choice" data-mode="online">🌍 Online Room</button>
+  </div>
+  <h3>SELECT YOUR PATANG</h3>
+  <div class="grid">
+   <button class="choice selected" data-kite="ruby">❤️ Ruby Royal</button>
+   <button class="choice" data-kite="gold">👑 Golden King</button>
+   <button class="choice" data-kite="neon">💠 Neon Dragon</button>
+   <button class="choice" data-kite="emerald">💚 Emerald</button>
+  </div>
+  <h3>FLIGHT SETTINGS</h3>
+  <div class="grid">
+   <button class="choice selected" data-sky="day">☀️ Day Sky</button>
+   <button class="choice" data-sky="sunset">🌅 Sunset</button>
+  </div>
+  <button class="primary" id="start">START FLYING</button>
+  <button class="choice" id="firebaseToggle" style="margin-top:9px">⚙️ Configure online multiplayer</button>
+  <div id="settings">
+   <p class="small">Paste your Firebase web-app configuration below. Online rooms use Firebase Anonymous Authentication and Realtime Database. See README for setup and database rules.</p>
+   <input id="apiKey" placeholder="Firebase API key">
+   <input id="projectId" placeholder="Firebase Project ID" style="margin-top:7px">
+   <input id="databaseURL" placeholder="Realtime Database URL" style="margin-top:7px">
+   <input id="appId" placeholder="Firebase App ID" style="margin-top:7px">
+   <button class="choice" id="saveFirebase" style="margin-top:8px">Save Firebase settings</button>
+  </div>
+  <p class="small" style="margin-top:13px">Prototype build 0.1 • Online play requires your own Firebase project and internet. Offline flight works without an account.</p>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const root=document.getElementById('game');
+const scene=new THREE.Scene();
+let skyColor=0x72c7f2;
+scene.background=new THREE.Color(skyColor);
+scene.fog=new THREE.Fog(skyColor,45,170);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
+camera.position.set(0,2.5,11);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+root.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xd8efff,0x6a7892,2.0));
+const sun=new THREE.DirectionalLight(0xffedcf,2.8);sun.position.set(-8,14,8);sun.castShadow=true;scene.add(sun);
+const mat=(color,roughness=.75)=>new THREE.MeshStandardMaterial({color,roughness});
+const kiteGroup=new THREE.Group();scene.add(kiteGroup);
+
+function makeKite(color1,color2){
+ const g=new THREE.Group();
+ const c1=new THREE.MeshStandardMaterial({color:color1,side:THREE.DoubleSide,roughness:.5});
+ const c2=new THREE.MeshStandardMaterial({color:color2,side:THREE.DoubleSide,roughness:.5,metalness:.12});
+ const shape=new THREE.BufferGeometry();
+ const verts=new Float32Array([0,1.65,0,-1.12,0,0,0,-1.65,0,1.12,0,0]);
+ shape.setAttribute('position',new THREE.BufferAttribute(verts,3));
+ shape.setIndex([0,1,2,0,2,3]);shape.computeVertexNormals();
+ const panel=new THREE.Mesh(shape,[c1,c2]);g.add(panel);
+ const cross1=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,3.25,8),mat(0xead9b6,.45));cross1.rotation.z=0;g.add(cross1);
+ const cross2=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,2.24,8),mat(0xead9b6,.45));cross2.rotation.z=Math.PI/2;g.add(cross2);
+ const center=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),mat(0xffe8a4));g.add(center);
+ const tail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.012,2.5,6),mat(color2));tail.position.y=-2.85;g.add(tail);
+ for(let i=0;i<5;i++){const bow=new THREE.Mesh(new THREE.TorusGeometry(.17,.025,6,12),mat(i%2?color1:color2));bow.position.set(Math.sin(i*2)*.12,-1.9-i*.48,0);bow.rotation.z=.6;g.add(bow);}
+ return g;
+}
+let currentKite='ruby';
+const palettes={ruby:[0xe52d4f,0xffd166],gold:[0xf5b82e,0xfff0a6],neon:[0x4b50ff,0x00f0d0],emerald:[0x087f5b,0x8ce99a]};
+function setKite(name){currentKite=name;while(kiteGroup.children.length)kiteGroup.remove(kiteGroup.children[0]);kiteGroup.add(makeKite(...palettes[name]));}
+setKite('ruby');kiteGroup.position.set(0,2,0);
+
+// Soft cloud clusters
+const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+for(let i=0;i<24;i++){
+ const cloud=new THREE.Group();
+ for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.65+Math.random()*.45,12,10),cloudMat);puff.position.set((j-2)*.72,Math.random()*.35,0);puff.scale.y=.65;cloud.add(puff);}
+ cloud.position.set((Math.random()-.5)*75,4+Math.random()*20,-20-Math.random()*75);scene.add(cloud);
+}
+
+// Distant stylized city skyline
+const city=new THREE.Group();
+for(let i=0;i<36;i++){const h=2+Math.random()*9,w=1+Math.random()*2;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),mat(i%3?0x9cb5c8:0xe1c6a0));b.position.set((i-18)*2.5,-7,-27-Math.random()*7);city.add(b);}
+scene.add(city);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(250,250),mat(0x7fa5a5));ground.rotation.x=-Math.PI/2;ground.position.y=-8;ground.position.z=-25;scene.add(ground);
+
+// Kite string
+const lineGeo=new THREE.BufferGeometry();
+const linePts=new Float32Array(60*3);lineGeo.setAttribute('position',new THREE.BufferAttribute(linePts,3));
+const line=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0xfff2d4,transparent:true,opacity:.85}));scene.add(line);
+
+let active=false,mode='offline',sky='day',coins=250,score=0,wind=12,boostUntil=0;
+let steerX=0,steerY=0,reel=false;
+const clock=new THREE.Clock();
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',2200);}
+function updateStats(){document.getElementById('coins').textContent=coins;document.getElementById('score').textContent=score;}
+function setSky(name){sky=name;const c=name==='sunset'?0xf29a72:0x72c7f2;scene.background.setHex(c);scene.fog.color.setHex(c);sun.color.setHex(name==='sunset'?0xffb36b:0xffedcf);}
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ if(active){
+  wind=12+Math.round(5*Math.sin(t*.25)+3*Math.sin(t*.61));
+  const boosted=performance.now()<boostUntil;
+  const speed=boosted?1.7:1;
+  kiteGroup.position.x+=steerX*dt*3.3*speed;
+  kiteGroup.position.y+=steerY*dt*2.8*speed;
+  kiteGroup.position.x+=Math.sin(t*.7)*dt*.16;
+  kiteGroup.position.y=Math.max(-1.4,Math.min(5.8,kiteGroup.position.y));
+  kiteGroup.position.x=Math.max(-5.8,Math.min(5.8,kiteGroup.position.x));
+  kiteGroup.rotation.z=-steerX*.17+Math.sin(t*1.4)*.035;
+  kiteGroup.rotation.x=steerY*.12+Math.sin(t*1.8)*.025;
+  kiteGroup.rotation.y=Math.sin(t*.9)*.12;
+  camera.position.x+=(kiteGroup.position.x*.12-camera.position.x)*dt*1.5;
+  camera.position.y+=(2.4+kiteGroup.position.y*.08-camera.position.y)*dt;
+  camera.lookAt(kiteGroup.position.x*.25,1.5,0);
+  const arr=lineGeo.attributes.position.array;
+  for(let i=0;i<20;i++){const f=i/19;arr[i*3]=kiteGroup.position.x*f;arr[i*3+1]=kiteGroup.position.y*f-1.2*f;arr[i*3+2]=f*7;}
+  lineGeo.attributes.position.needsUpdate=true;
+  if(Math.random()<.018){score+=1;updateStats();}
+  document.getElementById('windValue').textContent=wind+(boosted?' ⚡':'');
+ }
+ renderer.render(scene,camera);
+}
+animate();
+
+function startGame(){
+ active=true;document.getElementById('menu').style.display='none';
+ document.getElementById('message').textContent=mode==='online'?'Online room selected — connect Firebase to meet players':'Offline free flight • Explore the sky';
+ if(mode==='online'){connectOnline().catch(e=>toast('Online setup needed: '+e.message));}
+ toast('Your kingdom awaits! Fly your kite.');
+}
+document.getElementById('start').onclick=startGame;
+document.getElementById('menuBtn').onclick=()=>{active=false;document.getElementById('menu').style.display='flex';};
+document.getElementById('reel').onpointerdown=()=>{reel=true;kiteGroup.position.y=Math.max(-1.2,kiteGroup.position.y-.35);};
+document.getElementById('reel').onpointerup=()=>reel=false;
+document.getElementById('boost').onclick=()=>{if(coins<25){toast('Need 25 coins for a wind boost');return;}coins-=25;boostUntil=performance.now()+5000;updateStats();toast('Wind boost activated!');};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('selected',x===b));});
+document.querySelectorAll('[data-kite]').forEach(b=>b.onclick=()=>{setKite(b.dataset.kite);document.querySelectorAll('[data-kite]').forEach(x=>x.classList.toggle('selected',x===b));});
+document.querySelectorAll('[data-sky]').forEach(b=>b.onclick=()=>{setSky(b.dataset.sky);document.querySelectorAll('[data-sky]').forEach(x=>x.classList.toggle('selected',x===b));});
+document.getElementById('firebaseToggle').onclick=()=>{const s=document.getElementById('settings');s.style.display=s.style.display==='block'?'none':'block';};
+document.getElementById('saveFirebase').onclick=()=>{const cfg={apiKey:apiKey.value.trim(),projectId:projectId.value.trim(),databaseURL:databaseURL.value.trim(),appId:appId.value.trim()};localStorage.setItem('kk_firebase',JSON.stringify(cfg));toast('Firebase settings saved on this device');};
+
+// Virtual joystick: drag up/down/left/right to steer
+const joy=document.getElementById('joystick'),stick=document.getElementById('stick');let joyId=null;
+function moveJoy(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=34,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}stick.style.left=(r.width/2-24+dx)+'px';stick.style.top=(r.height/2-24+dy)+'px';steerX=dx/max;steerY=-dy/max;}
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e);});
+function resetJoy(){joyId=null;steerX=0;steerY=0;stick.style.left='';stick.style.top='';}
+joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
+
+// Keyboard support for desktop testing
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')steerX=-1;if(e.key==='ArrowRight')steerX=1;if(e.key==='ArrowUp')steerY=1;if(e.key==='ArrowDown')steerY=-1;});
+addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))steerX=0;if(['ArrowUp','ArrowDown'].includes(e.key))steerY=0;});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+// Firebase online room integration. Config is intentionally user-supplied.
+let firebaseApp=null,db=null,auth=null,myUid=null,playerRef=null,playersRef=null,onlineTimer=null;
+async function connectOnline(){
+ const cfg=JSON.parse(localStorage.getItem('kk_firebase')||'null');
+ if(!cfg||!cfg.apiKey||!cfg.projectId||!cfg.databaseURL||!cfg.appId)throw new Error('Open menu → Configure online multiplayer and add Firebase web config.');
+ const appMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+ const authMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+ const dbMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+ firebaseApp=appMod.initializeApp(cfg,'kiteKingdom');
+ auth=authMod.getAuth(firebaseApp);db=dbMod.getDatabase(firebaseApp);
+ const cred=await authMod.signInAnonymously(auth);myUid=cred.user.uid;
+ playersRef=dbMod.ref(db,'rooms/public/players');playerRef=dbMod.ref(db,'rooms/public/players/'+myUid);
+ await dbMod.set(playerRef,{x:0,y:2,kite:currentKite,name:'Sky Player',updated:Date.now()});
+ dbMod.onValue(playersRef,snap=>{
+   const count=snap.exists()?Object.keys(snap.val()).length:1;
+   document.getElementById('message').textContent='🌍 Online room • '+count+' pilot(s) connected';
+ });
+ onlineTimer=setInterval(()=>{if(playerRef)dbMod.update(playerRef,{x:kiteGroup.position.x,y:kiteGroup.position.y,kite:currentKite,updated:Date.now()}).catch(()=>{});},1200);
+ addEventListener('beforeunload',()=>{if(playerRef)dbMod.remove(playerRef);},{once:true});
+ toast('Connected to public online room!');
+}
+updateStats();
+</script>
+</body>
+</html>
